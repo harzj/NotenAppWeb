@@ -70,13 +70,26 @@ def ordner(user_id: int) -> str:
     return os.path.join(paths.data_dir(), "ablage", f"user_{int(user_id)}")
 
 
+def _sortschluessel(name: str) -> tuple[str, int]:
+    """sammlung_<stempel>[-n].zip → (stempel, n): mehrere Versionen in derselben Sekunde
+    in der richtigen Reihenfolge (als Text sortiert käme "-2" vor ".zip")."""
+    stamm = name[len(PRAEFIX):-len(".zip")]
+    stempel, rest = stamm[:15], stamm[16:]          # JJJJMMTT-HHMMSS[-n]
+    return stempel, int(rest) if rest.isdigit() else 1
+
+
+def _zip_namen(d: str) -> list[str]:
+    """Versionsdateien im Ordner, neueste zuerst."""
+    return sorted((n for n in os.listdir(d) if n.startswith(PRAEFIX) and n.endswith(".zip")),
+                  key=_sortschluessel, reverse=True)
+
+
 def versionen(user_id: int) -> list[dict]:
     """Gespeicherte Versionen, neueste zuerst."""
     d = ordner(user_id)
     if not os.path.isdir(d):
         return []
-    namen = sorted((n for n in os.listdir(d) if n.startswith(PRAEFIX) and n.endswith(".zip")),
-                   reverse=True)
+    namen = _zip_namen(d)
     out = []
     for n in namen:
         p = os.path.join(d, n)
@@ -184,8 +197,7 @@ def speichern(user_id: int, books: list[dict], password: str, summe: str | None 
 
 
 def _aufraeumen(d: str) -> None:
-    namen = sorted((n for n in os.listdir(d) if n.startswith(PRAEFIX) and n.endswith(".zip")),
-                   reverse=True)
+    namen = _zip_namen(d)
     behalten = set(namen[:BEHALTEN])
     grenze = (datetime.date.today() - datetime.timedelta(days=TAGE)).strftime("%Y%m%d")
     tage = set()

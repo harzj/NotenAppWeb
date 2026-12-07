@@ -480,6 +480,11 @@ def _read_noten_zusatz(wb: Workbook) -> dict:
             "HJ4_mdl1": _intn(row, S.NZ_COL_KURS_MDL_HJ4_1),
             "HJ4_mdl2": _intn(row, S.NZ_COL_KURS_MDL_HJ4_2),
         }
+        # Fehlstunden: empty cell (or older file without the columns) = 0 → key left out
+        for j, key in enumerate(S.KURS_FS_KEYS):
+            fs = _intn(row, S.NZ_COL_KURS_FS_START + j)
+            if fs:
+                mdl_kurs[name][key] = fs
         verhalten[name] = {
             "HJ1": _intn(row, S.NZ_COL_VERH_HJ1),
             "HJ2": _intn(row, S.NZ_COL_VERH_HJ2),

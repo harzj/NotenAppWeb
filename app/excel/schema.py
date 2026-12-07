@@ -158,6 +158,10 @@ NZ_COL_VERH_HJ1 = 23
 NZ_COL_VERH_HJ2 = 24
 NZ_COL_MIT_HJ1 = 25
 NZ_COL_MIT_HJ2 = 26
+# Kurs: Fehlstunden entschuldigt / unentschuldigt je HJ (cols 27–34;
+# older files lack them → read as 0)
+NZ_COL_KURS_FS_START = 27
+KURS_FS_KEYS = [f"{hj}_fs_{art}" for hj in ("HJ1", "HJ2", "HJ3", "HJ4") for art in ("e", "u")]
 NZ_HEADERS = [
     "Schüler",
     "MDL_SL1", "MDL_SL2", "MDL_SL3", "MDL_SL4",
@@ -170,6 +174,7 @@ NZ_HEADERS = [
     "KURS_MDL_HJ4_1", "KURS_MDL_HJ4_2",
     "KURS_HJ_Act_HJ3", "KURS_HJ_Act_HJ4",
     "VERH_HJ1", "VERH_HJ2", "MIT_HJ1", "MIT_HJ2",
+    *(f"KURS_{k.upper()}" for k in KURS_FS_KEYS),
 ]
 
 # ── Einstellungen sheet (key→value rows) ──────────────────────────────────────

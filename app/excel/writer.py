@@ -492,6 +492,8 @@ def _write_noten_zusatz(wb: Workbook, data: dict, stammdaten: list[dict]) -> Non
         ws.cell(i, S.NZ_COL_VERH_HJ2, verhalten_noten.get(name, {}).get("HJ2"))
         ws.cell(i, S.NZ_COL_MIT_HJ1, mitarbeit_noten.get(name, {}).get("HJ1"))
         ws.cell(i, S.NZ_COL_MIT_HJ2, mitarbeit_noten.get(name, {}).get("HJ2"))
+        for j, key in enumerate(S.KURS_FS_KEYS):
+            ws.cell(i, S.NZ_COL_KURS_FS_START + j, mdl_kurs.get(key) or None)
 
 
 def _write_einstellungen(wb: Workbook, data: dict) -> None:

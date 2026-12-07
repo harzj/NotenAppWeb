@@ -134,6 +134,24 @@ class RoundTripTest(unittest.TestCase):
         d = load_gradebook(build_gradebook(src, None), None)
         self.assertNotIn("LN_Weg", d["kln_weights"]["SL1"])
 
+    def test_fehlstunden_kurs_bleiben_erhalten(self):
+        src = self._data()
+        src["mdl_noten_kurs"] = {"Muster, Max": {"HJ1_mdl1": 11, "HJ1_fs_e": 4, "HJ1_fs_u": 0,
+                                                 "HJ3_fs_u": 2}}
+        d = load_gradebook(build_gradebook(src, "pw"), "pw")
+        kn = d["mdl_noten_kurs"]["Muster, Max"]
+        self.assertEqual((kn["HJ1_mdl1"], kn["HJ1_fs_e"], kn["HJ3_fs_u"]), (11, 4, 2))
+        self.assertNotIn("HJ1_fs_u", kn)   # 0 = leer
+
+    def test_fehlstunden_alte_datei_ohne_spalten(self):
+        raw = build_gradebook(self._data(), None)
+        wb = openpyxl.load_workbook(io.BytesIO(raw))
+        ws = wb[S.SHEET_NOTEN_ZUSATZ]
+        ws.delete_cols(S.NZ_COL_KURS_FS_START, len(S.KURS_FS_KEYS))
+        buf = io.BytesIO(); wb.save(buf)
+        d = load_gradebook(buf.getvalue(), None)
+        self.assertFalse(any("_fs_" in k for k in d["mdl_noten_kurs"]["Muster, Max"]))
+
 
 if __name__ == "__main__":
     unittest.main()

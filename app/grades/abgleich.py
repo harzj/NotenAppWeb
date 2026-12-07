@@ -181,8 +181,15 @@ def vergleiche(alt: dict, neu: dict) -> dict:
                     av = (a_val or {}).get(key) if isinstance(a_val, dict) else None
                     if nv is None or _gleich(av, nv):
                         continue
-                    eintrag = _item("note", [store, name, key], f"{store}|{key}", f"{titel} {key}", name,
-                                    _note_text(av), _note_text(nv))
+                    fs = re.fullmatch(r"(HJ\d)_fs_([eu])", str(key)) if store == "mdl_noten_kurs" else None
+                    if fs:   # Fehlstunden are counts, not grades
+                        art = "entschuldigt" if fs.group(2) == "e" else "unentschuldigt"
+                        eintrag = _item("note", [store, name, key], f"{store}|{key}",
+                                        f"Fehlstunden {art} {fs.group(1)}", name,
+                                        "–" if av is None else str(av), str(nv))
+                    else:
+                        eintrag = _item("note", [store, name, key], f"{store}|{key}", f"{titel} {key}", name,
+                                        _note_text(av), _note_text(nv))
                     (auto if av is None else konflikte).append(eintrag)
             else:
                 if n_val is None or _gleich(a_val, n_val):
