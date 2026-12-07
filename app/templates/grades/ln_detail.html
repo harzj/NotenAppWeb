@@ -290,6 +290,7 @@
       <div class="col-md-6">
         <h6 id="chartNotenTitle">Notenverteilung (0–15)</h6>
         <div class="stat-chart-box"><canvas id="chartNoten"></canvas></div>
+        <div class="small mt-1" id="statNotenAvg"></div>
       </div>
       <div class="col-md-6" id="afbSummary">
         <h6>Anforderungsbereiche (Ø Punkte)</h6>
@@ -1087,9 +1088,32 @@ function notenChartData(data) {
 
 // Updates the chart in place: destroying it would collapse the canvas for a
 // moment and make the page jump.
+// Average note of all non-ignored students that have a note, on the chosen scale
+function notenDurchschnitt(dist) {
+  let sum = 0, n = 0;
+  for (const [note, count] of Object.entries(dist || {})) {
+    sum += Number(note) * count;
+    n += count;
+  }
+  return n ? { avg: sum / n, n } : null;
+}
+
+function showNotenDurchschnitt(data) {
+  const use6p = document.getElementById('stat6p').checked;
+  const r = notenDurchschnitt(use6p ? data.note_distribution_6 : data.note_distribution);
+  const el = document.getElementById('statNotenAvg');
+  if (!r) { el.textContent = ''; return; }
+  const wert = use6p
+    ? (Math.round(r.avg * 100) / 100).toFixed(2).replace('.', ',')
+    : (Math.round(r.avg * 10) / 10).toFixed(1).replace('.', ',') + ' P.';
+  el.innerHTML = `Durchschnittsnote: <strong>${wert}</strong>`
+    + ` <span class="text-muted">(${r.n} Schüler, ohne ignorierte)</span>`;
+}
+
 function buildNotenChart(data) {
   const d = notenChartData(data);
   document.getElementById('chartNotenTitle').textContent = d.title;
+  showNotenDurchschnitt(data);
   if (_chartNoten) {
     _chartNoten.data.labels = d.labels;
     _chartNoten.data.datasets[0].data = d.normal;
