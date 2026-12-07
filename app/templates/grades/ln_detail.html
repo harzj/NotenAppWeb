@@ -284,6 +284,12 @@
         <input class="form-check-input" type="checkbox" id="stat6p">
         <label class="form-check-label" for="stat6p">6P-Notenspiegel anzeigen</label>
       </div>
+      {% if nachtermine %}
+      <div class="form-check mb-0">
+        <input class="form-check-input" type="checkbox" id="statMitNt">
+        <label class="form-check-label" for="statMitNt">Nachtermine im Notenspiegel berücksichtigen</label>
+      </div>
+      {% endif %}
       <span class="small text-muted" id="statSummary"></span>
     </div>
     <div class="row">
@@ -1068,6 +1074,18 @@ function isRot6(n6) {
   return n15s.length > 0 && n15s.every(n => n < window.ROT_SCHWELLE);
 }
 
+// Counting (non-ignored) grades per note; with the switch on, grades that
+// count via a Nachtermin are added.
+function notenVerteilung(data, use6p) {
+  const base = use6p ? data.note_distribution_6 : data.note_distribution;
+  const mitNt = document.getElementById('statMitNt')?.checked && data.hat_nachtermin;
+  if (!mitNt) return base;
+  const nt = (use6p ? data.nt_distribution_6 : data.nt_distribution) || {};
+  const sum = { ...base };
+  for (const [note, count] of Object.entries(nt)) sum[note] = (sum[note] || 0) + count;
+  return sum;
+}
+
 // Both scales run from worst (left) to best (right)
 function notenChartData(data) {
   const use6p = document.getElementById('stat6p').checked;
@@ -1075,7 +1093,7 @@ function notenChartData(data) {
     ? ['6','5','4','3','2','1']
     : Array.from({length:16}, (_,i) => String(i));
   const rot = labels.map(l => use6p ? isRot6(parseInt(l)) : parseInt(l) < window.ROT_SCHWELLE);
-  const dist    = use6p ? data.note_distribution_6     : data.note_distribution;
+  const dist    = notenVerteilung(data, use6p);
   const distIgn = use6p ? data.note_distribution_6_ignored : data.note_distribution_ignored;
   return {
     title: use6p ? 'Notenverteilung (1–6)' : 'Notenverteilung (0–15)',
@@ -1100,14 +1118,15 @@ function notenDurchschnitt(dist) {
 
 function showNotenDurchschnitt(data) {
   const use6p = document.getElementById('stat6p').checked;
-  const r = notenDurchschnitt(use6p ? data.note_distribution_6 : data.note_distribution);
+  const r = notenDurchschnitt(notenVerteilung(data, use6p));
   const el = document.getElementById('statNotenAvg');
   if (!r) { el.textContent = ''; return; }
   const wert = use6p
     ? (Math.round(r.avg * 100) / 100).toFixed(2).replace('.', ',')
     : (Math.round(r.avg * 10) / 10).toFixed(1).replace('.', ',') + ' P.';
+  const mitNt = document.getElementById('statMitNt')?.checked && data.hat_nachtermin;
   el.innerHTML = `Durchschnittsnote: <strong>${wert}</strong>`
-    + ` <span class="text-muted">(${r.n} Schüler, ohne ignorierte)</span>`;
+    + ` <span class="text-muted">(${r.n} Schüler, ohne ignorierte${mitNt ? ', inkl. Nachtermine' : ''})</span>`;
 }
 
 function buildNotenChart(data) {
@@ -1380,13 +1399,13 @@ document.getElementById('statistikPanel').addEventListener('show.bs.collapse', a
   buildAfbStatistik(_statData.afb_statistik);
 });
 
-document.getElementById('stat6p').addEventListener('change', () => {
+['stat6p', 'statMitNt'].forEach(id => document.getElementById(id)?.addEventListener('change', () => {
   if (!_statData) return;
   // Keep the reader's position while the chart redraws
   const y = window.scrollY;
   buildNotenChart(_statData);
   requestAnimationFrame(() => window.scrollTo(0, y));
-});
+}));
 
 // ── Excel-Paste-Support ───────────────────────────────────────────────────────
 // Smart Paste über shared smartPasteAttach (base.html).

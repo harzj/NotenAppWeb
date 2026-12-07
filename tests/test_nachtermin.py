@@ -86,6 +86,9 @@ class AppSzenarienTest(unittest.TestCase):
         self.assertEqual(len(out["nt1_schueler"]), 1)          # benoteter Schüler abgewiesen
         self.assertEqual(out["eff_nt"], [15.0, False, 1])
         self.assertTrue(out["eff_mit"])                          # Punkte im NT überschreiben nichts
+        # Statistik: Nachtermin-Note wird separat geliefert, Schalter erscheint
+        self.assertEqual(out["stat_nt"], {"hat": True, "nt15": {"15": 1}, "nt6": {"1": 1}})
+        self.assertTrue(out["stat_nt_schalter"])
         self.assertEqual(out["nt_anzahl"], 2)
         self.assertNotIn(out["nt1_schueler"][0], out["nt2_schueler"])
         self.assertEqual(len(set(out["sheets"])), 2)

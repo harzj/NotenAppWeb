@@ -326,6 +326,11 @@ elif name == "nachtermin":
     lns = d["leistungsnachweise"]
     out["eff_nt"] = B.effective_entry(ohne[0], lns[idx], lns)
     out["eff_mit"] = B.effective_entry(mit, lns[idx], lns)[0] == note_mit
+    st = c.get(f"/api/statistik/{idx}").get_json()
+    out["stat_nt"] = {"hat": st["hat_nachtermin"],
+                      "nt15": {k: v for k, v in st["nt_distribution"].items() if v},
+                      "nt6": {k: v for k, v in st["nt_distribution_6"].items() if v}}
+    out["stat_nt_schalter"] = 'id="statMitNt"' in c.get(f"/ln/{idx}").get_data(as_text=True)
 
     # Nachtermin 2: der in NT 1 Benotete steht nicht mehr zur Auswahl
     c.post(f"/ln/{idx}/nachtermin/anlegen", data={"student": ohne})

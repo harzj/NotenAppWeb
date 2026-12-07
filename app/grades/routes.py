@@ -3960,6 +3960,21 @@ def statistik_json(ln_idx):
                     afb_punkte[afb] += s_afb[afb]
                     afb_count[afb]  += 1
 
+    # Grades that count via a Nachtermin (students without a counting Haupttermin
+    # grade); the client adds them to the Notenspiegel on request.
+    nt15 = {i: 0 for i in range(16)}
+    nt6 = {i: 0 for i in range(1, 7)}
+    hat_nt = False
+    if not ln.get("nachtermin_von"):
+        lns = data["leistungsnachweise"]
+        hat_nt = bool(_nachtermine(data, ln))
+        for s in ln.get("schueler", []) if hat_nt else []:
+            note, _, nt_nr = berechnung.effective_entry(s["name"], ln, lns)
+            if note is not None and nt_nr is not None:
+                n = int(note)
+                nt15[n] += 1
+                nt6[S.NOTE_15_TO_6.get(n, 6)] += 1
+
     # Average reached points per AFB across students
     for afb in afb_punkte:
         if afb_count[afb] > 0:
@@ -3977,6 +3992,9 @@ def statistik_json(ln_idx):
         "note_distribution_ignored": dist15_ign,
         "note_distribution_6": dist6,
         "note_distribution_6_ignored": dist6_ign,
+        "hat_nachtermin": hat_nt,
+        "nt_distribution": nt15,
+        "nt_distribution_6": nt6,
         "afb_punkte": afb_punkte,
         "afb_max": afb_max,
         "aufgaben_statistik": aufgaben_statistik(ln),
